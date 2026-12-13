@@ -115,7 +115,7 @@ opts.oflags = LOWDOWN_HTML_HEAD_IDS |
 	LOWDOWN_STANDALONE;
 if (!lowdown_buf(&opts, buf, bufsz, &obuf, &obufsz, NULL))
 	errx(1, "lowdown_buf");
-fwrite(buf, 1, bufsz, stdout);
+fwrite(obuf, 1, obufsz, stdout);
 free(buf);
 free(obuf);
 .Ed
