@@ -1147,7 +1147,7 @@ rndr_buf(struct term *term, struct lowdown_buf *out,
 					goto out;
 				hbuf_putb(out, tmp);
 				term->lastspace = term->col;
-				term->lastspacepos = out->size - 1;
+				term->lastspacepos = out->size > 0 ? out->size - 1 : 0;
 				term->lastspacen = n;
 				hbuf_free(tmp);
 				tmp = NULL;
@@ -1168,7 +1168,7 @@ rndr_buf(struct term *term, struct lowdown_buf *out,
 			if (!rndr_buf_startline(term, out, n, osty))
 				goto out;
 			term->lastspace = term->col;
-			term->lastspacepos = out->size - 1;
+			term->lastspacepos = out->size > 0 ? out->size - 1 : 0;
 			term->lastspacen = n;
 			begin = 0;
 			end = 1;
@@ -1185,7 +1185,7 @@ rndr_buf(struct term *term, struct lowdown_buf *out,
 					goto out;
 				rndr_buf_advance(term, 1);
 				term->lastspace = term->col;
-				term->lastspacepos = out->size - 1;
+				term->lastspacepos = out->size > 0 ? out->size - 1 : 0;
 				term->lastspacen = n;
 			}
 		}
