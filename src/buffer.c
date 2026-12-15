@@ -589,9 +589,11 @@ hbuf_isrellink(const struct lowdown_buf *link)
 	if ((colon = memchr(link->data, ':', link->size)) == NULL)
 		return 1;
 
-	/* If there's a slash before the colon, it's a (rel) path. */
+	/*
+	 * If there's a slash before the colon, it's a (rel) path.
+	 * The colon may be the first character, leaving no scheme.
+	 */
 
-	assert(colon > link->data);
 	rem = colon - link->data;
 	return memchr(link->data, '/', rem) != NULL;
 }
