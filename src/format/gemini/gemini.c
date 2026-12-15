@@ -389,7 +389,7 @@ rndr_table(struct lowdown_buf *ob, struct gemini *st,
 	const struct lowdown_node	*row, *top, *cell;
 	struct lowdown_buf		*celltmp = NULL, 
 					*rowtmp = NULL;
-	size_t				 i, j, sz;
+	size_t				 i, j, sz, footsz;
 	ssize_t			 	 last_blank, ssz;
 	unsigned int			 flags, oflags;
 	int				 rc = 0;
@@ -420,6 +420,7 @@ rndr_table(struct lowdown_buf *ob, struct gemini *st,
 	 * we're going to re-run this after.
 	 */
 
+	footsz = st->footsz;
 	st->nolinkqsz = st->linkqsz + 1;
 	TAILQ_FOREACH(top, &n->children, entries) {
 		assert(top->type == LOWDOWN_TABLE_HEADER ||
@@ -442,6 +443,16 @@ rndr_table(struct lowdown_buf *ob, struct gemini *st,
 			}
 	}
 	st->nolinkqsz = 0;
+
+	/*
+	 * Rendering a footnote records it, so discard the footnotes
+	 * collected while measuring: they're recorded again (and
+	 * numbered correctly) when we print the cells below.
+	 */
+
+	for (i = footsz; i < st->footsz; i++)
+		hbuf_free(st->foots[i]);
+	st->footsz = footsz;
 
 	/* Now actually print, row-by-row into the output. */
 

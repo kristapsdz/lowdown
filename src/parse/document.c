@@ -504,13 +504,13 @@ tag_length(const char *data, size_t size, enum halink_type *ltype)
 	       data[i] == '.' || data[i] == '+' || data[i] == '-'))
 		i++;
 
-	if (i > 1 && data[i] == '@')
+	if (i > 1 && i < size && data[i] == '@')
 		if ((j = is_mail_autolink(data + i, size - i)) != 0) {
 			*ltype = HALINK_EMAIL;
 			return i + j;
 		}
 
-	if (i > 2 && data[i] == ':') {
+	if (i > 2 && i < size && data[i] == ':') {
 		*ltype = HALINK_NORMAL;
 		i++;
 	}
@@ -653,6 +653,14 @@ is_metadata_block_pandoc(const char *data, size_t sz)
 			    (i + 1 >= sz || data[i + 1] != ' '))
 				break;
 	}
+
+	/*
+	 * If the last line has no newline, the loops above step one
+	 * past the end of the buffer: don't report a longer block.
+	 */
+
+	if (i > sz)
+		i = sz;
 
 	/* Run past trailing newlines. */
 
@@ -1564,9 +1572,9 @@ char_link(struct lowdown_doc *doc,
 	is_img = offset && data[-1] == '!' &&
 		!is_escaped(data - offset, offset - 1);
 	is_footnote = (doc->ext_flags & LOWDOWN_FOOTNOTES) &&
-		data[1] == '^';
+		size > 1 && data[1] == '^';
 	is_metadata = (doc->ext_flags & LOWDOWN_METADATA) &&
-		data[1] == '%';
+		size > 1 && data[1] == '%';
 
 	/*
 	 * XXX: immediately disregard nested links.  CommonMark
@@ -2111,7 +2119,7 @@ static ssize_t
 char_subscript(struct lowdown_doc *doc, char *data, size_t offset,
     size_t size)
 {
-	if ((doc->ext_flags & LOWDOWN_STRIKE) && size > 0 &&
+	if ((doc->ext_flags & LOWDOWN_STRIKE) && size > 1 &&
 	    data[1] == '~')
 		return char_emphasis(doc, data, offset, size);
 	return char_supsubscript(doc, data, offset, size, '~');
@@ -3367,6 +3375,11 @@ html_is_end(const char *tag, size_t tag_len,
 	if ((w = is_empty(data + i, size - i)) == 0 && i < size)
 		return 0;
 
+	/* is_empty() counts a trailing newline even if the data ends. */
+
+	if (i + w > size)
+		w = size - i;
+
 	return i + w;
 }
 
@@ -3560,6 +3573,8 @@ parse_htmlblock(struct lowdown_doc *doc, char *data, size_t size)
 				j = is_empty(data + i, size - i);
 
 			if (j) {
+				if (i + j > size)
+					j = size - i;
 				n = pushnode(doc, LOWDOWN_BLOCKHTML);
 				if (n == NULL)
 					return -1;
@@ -3582,6 +3597,8 @@ parse_htmlblock(struct lowdown_doc *doc, char *data, size_t size)
 			i++;
 			j = is_empty(data + i, size - i);
 			if (j) {
+				if (i + j > size)
+					j = size - i;
 				n = pushnode(doc, LOWDOWN_BLOCKHTML);
 				if (n == NULL)
 					return -1;
